@@ -11,6 +11,7 @@
   python sd-storyboard-engine/scripts/check_p45.py <预演故事板.md>
       [--segments N]   期望段数（从投喂稿/项目段数传入）；不传则只做内部一致性
       [--m2]           已入库形态，允许「已核验 / 看图」类表述
+      [--feed <投喂稿.md>]  启用 P45A/P45B：核对面板与真实 SHOT 一对一、景别一致
       [--json]
       [--self-test]
 
@@ -19,6 +20,7 @@
   P451 段结构：缺「本段要验什么 / 风险提示 / 故事板提示词 / 看图先看这三点」  ERROR
   P452 格数：声明（N 格）与实际「第 k 格」数量/编号不一致              ERROR
   P45B 启用 --feed 时：面板数必须等于镜头数，且镜号集合严格相等            ERROR
+  P45C 启用 --feed 时：投喂稿同段镜号不得重复；单格只允许出现一个镜号标记     ERROR
   P453 六问：每格缺项（谁在哪/朝哪/看哪/做什么/镜头在哪/光从哪来）      ERROR(缺≥2) / WARN(缺1)
   P454 术语污染：九宫格/CLEAN_GRID/SHOT_TEXT/action_phase/D锁/R1~R3/图STB/七段式  ERROR
   P455 占位与跨格引用：同上/见上/略/TBD/待补                        ERROR
@@ -73,6 +75,24 @@ def parse_feed(text):
                 d[int(m.group(1))] = m.group(2).strip()
         out[i] = d
     return out
+
+
+def parse_feed_duplicates(text):
+    """返回投喂稿各段重复出现的镜号：{段号: [重复镜号]}。"""
+    duplicates = {}
+    for i, block in enumerate(FEED_BLOCK_RE.findall(text or ''), 1):
+        seen, repeated = set(), set()
+        for ln in block.split('\n'):
+            m = FEED_SHOT_RE.match(ln.strip())
+            if not m:
+                continue
+            shot = int(m.group(1))
+            if shot in seen:
+                repeated.add(shot)
+            seen.add(shot)
+        if repeated:
+            duplicates[i] = sorted(repeated)
+    return duplicates
 
 
 def split_segments(text):
@@ -192,14 +212,19 @@ def check_text(text, path="", expected_segments=None, m2=False, feed_text=None):
     # ★P3 新增 P45A：传了 --feed 就逐格核对景别与覆盖（"故事板 = 投喂稿的画面版"这道门）
     if feed_text:
         fmap = parse_feed(feed_text)
+        feed_duplicates = parse_feed_duplicates(feed_text)
         for num, heading, body in segments:
             blk = prompt_block(body)
             tag = f"[段{num}]"
             covered = set()
+            if feed_duplicates.get(num):
+                errors.append(f"P45C {tag} 投喂稿重复使用镜号 {feed_duplicates[num]}——每个 SHOT 只能出现一次")
             for n, panel in PANEL_RE.findall(blk):
-                m = PANEL_SHOT_RE.search(panel)
-                if not m:
+                mappings = list(PANEL_SHOT_RE.finditer(panel))
+                if len(mappings) != 1:
+                    errors.append(f"P45C {tag} 第{n}格包含 {len(mappings)} 个镜号标记——每格必须且只能标一个 SHOT")
                     continue
+                m = mappings[0]
                 shot = int(m.group(1))
                 also = int(m.group(2)) if m.group(2) else None
                 size = m.group(3).strip()
