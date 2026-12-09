@@ -40,7 +40,7 @@ def check_text(text):
     errors, stats = [], {"shots": 0}
     shots = split_shots(text)
     stats["shots"] = len(shots)
-    raw_titles = re.findall(r"^###\\s*镜头\\b.*$", text, re.M)
+    raw_titles = re.findall(r"^###\s*镜头\b.*$", text, re.M)
     if len(raw_titles) != len(shots):
         errors.append(f"发现 {len(raw_titles)} 个镜头标题，但只有 {len(shots)} 个符合标准格式；请检查标题中的 SHOT ID / BEAT ID")
     if not shots:
