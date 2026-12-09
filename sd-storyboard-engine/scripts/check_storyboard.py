@@ -40,8 +40,11 @@ def check_text(text):
     errors, stats = [], {"shots": 0}
     shots = split_shots(text)
     stats["shots"] = len(shots)
+    raw_titles = re.findall(r"^###\\s*镜头\\b.*$", text, re.M)
+    if len(raw_titles) != len(shots):
+        errors.append(f"发现 {len(raw_titles)} 个镜头标题，但只有 {len(shots)} 个符合标准格式；请检查标题中的 SHOT ID / BEAT ID")
     if not shots:
-        return ["未识别到标准镜头标题：### 镜头 N | SHOT-01 | BEAT-01 | ..."], stats
+        return errors + ["未识别到标准镜头标题：### 镜头 N | SHOT-01 | BEAT-01 | ..."], stats
 
     numbers, shot_ids = [], set()
     for match, block in shots:
@@ -120,6 +123,10 @@ def self_test():
     assert not errors, errors
     assert stats["shots"] == 2
 
+    bad_title = good.replace("### 镜头 02 | SHOT-02 | BEAT-01 |", "### 镜头 02 | 中景 |")
+    errors, _ = check_text(bad_title)
+    assert any("只有 1 个符合标准格式" in e for e in errors), errors
+
     bad_missing = good.replace("光影：走廊顶灯从右上方照亮门锁\n", "")
     errors, _ = check_text(bad_missing)
     assert any("缺少字段「光影」" in e for e in errors), errors
@@ -148,7 +155,7 @@ def self_test():
     errors, _ = check_text(bad_budget)
     assert any("字段「时长预算」内容为空" in e for e in errors), errors
 
-    print("[+] storyboard self-test PASSED (8 cases)")
+    print("[+] storyboard self-test PASSED (9 cases)")
 
 
 def main():
