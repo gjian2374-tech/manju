@@ -567,6 +567,19 @@ check("㉓ sd-storyboard-engine SKILL 挂线统一架构与故事板规则",
       bool(sbe) and "storyboard-sheet-template.md" in read(os.path.join(sbe, "SKILL.md"))
       and "storyboard-generation-architecture.md" in read(os.path.join(sbe, "SKILL.md"))
       and "一格一镜" in read(os.path.join(sbe, "SKILL.md")))
+_p45_script = read(os.path.join(sbe, "scripts", "check_p45.py")) if sbe else ""
+_p45_doc = read(os.path.join(sbe, "references", "p45-previs-storyboard.md")) if sbe else ""
+_model_adapter = read(os.path.join(BASE, "references", "model-adapters.md"))
+check("㉓ P4.5 检查器具备单格唯一镜号与投喂稿重复镜号检测（P45C）",
+      "P45C" in _p45_script and "parse_feed_duplicates" in _p45_script
+      and "len(mappings) != 1" in _p45_script)
+check("㉓ P4.5 文档要求 --feed 严格核对且测试用例已覆盖",
+      "--feed <投喂稿.md>" in _p45_doc and "P45C" in _p45_doc
+      and "14 个内置用例" in _p45_doc)
+check("㉓ 故事板分段时长引用模型适配权威，不混用 2.5 / 2.0 上限",
+      "model-adapters.md" in sbs and "Seedance 2.5 默认 25–30 秒" in sbs
+      and "不得把 2.0 的时长上限套用到 2.5" in sbs
+      and "Seedance 2.5" in _model_adapter and "Seedance 2.0" in _model_adapter)
 _qc_skill = read(os.path.join(PKG, "sd-qc-engine", "SKILL.md"))
 _stage_accept = read(os.path.join(PKG, "sd-qc-engine", "references", "stage-acceptance-table.md"))
 _feed_cleanup = read(os.path.join(PKG, "sd-feed-engine", "references", "engineering-language-cleanup.md"))
