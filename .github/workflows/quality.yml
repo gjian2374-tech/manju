@@ -32,6 +32,8 @@ jobs:
       - name: Compile Python scripts
         run: |
           python -m compileall -q short-drama-director/scripts sd-storyboard-engine/scripts sd-feed-engine/scripts
+      - name: Run storyboard shot-structure checker self-test
+        run: python sd-storyboard-engine/scripts/check_storyboard.py --self-test
       - name: Run P4.5 storyboard checker self-test
         run: python sd-storyboard-engine/scripts/check_p45.py --self-test
       - name: Run full package checks
