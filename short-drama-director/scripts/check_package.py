@@ -563,6 +563,7 @@ _shot_validator = read(os.path.join(sbe, "scripts", "check_storyboard.py")) if s
 check("㉓ 分镜稿结构检查器存在并核验 SHOT/BEAT ID 与 13 个必需字段",
       bool(sbe) and os.path.isfile(os.path.join(sbe, "scripts", "check_storyboard.py"))
       and "SHOT ID" in _shot_validator and "BEAT ID" in _shot_validator
+      and "check_panel_map" in _shot_validator and "--panels" in _shot_validator
       and "13 个必需字段" in read(os.path.join(sbe, "SKILL.md")))
 check("㉓ 故事板图声明「每段一张」且「禁机械九宫格」",
       "每段一张" in sbs and "九宫格" in sbs and ("不机械九宫格" in sbs or "禁机械凑九宫格" in sbs or "禁止为了版式好看强行凑 9 格" in sbs))
