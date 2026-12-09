@@ -47,7 +47,7 @@ def check_text(text):
     for match, block in shots:
         number, shot_id, beat_id = int(match.group(1)), match.group(2), match.group(3)
         numbers.append(number)
-        shot_suffix = re.search(r"(\\d+)$", shot_id)
+        shot_suffix = re.search(r"(\d+)$", shot_id)
         if shot_suffix and int(shot_suffix.group(1)) != number:
             errors.append(f"镜头 {number:02d}：标题序号与 SHOT ID {shot_id} 不一致")
         if shot_id in shot_ids:
