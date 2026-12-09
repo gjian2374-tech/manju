@@ -87,6 +87,52 @@ def check_text(text):
     return errors, stats
 
 
+PANEL_MAP_RE = re.compile(
+    r"面板\\s*(?:段\\d+-)?P(\\d+)\\s*[（(]\\s*(SHOT-[A-Z0-9_-]+)\\s*/\\s*(BEAT-[A-Z0-9_-]+)\\s*[）)]"
+)
+
+
+def check_panel_map(shot_text, panel_text):
+    """核对 P3 故事板面板是否从批准的 SHOT 序列一对一派生。"""
+    errors = []
+    shots = split_shots(shot_text)
+    expected = []
+    for match, block in shots:
+        number, shot_id, beat_id = int(match.group(1)), match.group(2), match.group(3)
+        expected.append((number, shot_id, beat_id))
+
+    panels = []
+    for match in PANEL_MAP_RE.finditer(panel_text):
+        panels.append((int(match.group(1)), match.group(2), match.group(3)))
+
+    if not panels:
+        return ["P3 故事板未找到面板映射：面板 P01（SHOT-01 / BEAT-01）"]
+    if len(panels) != len(expected):
+        errors.append(f"P3 面板数 {len(panels)} 与真实 SHOT 数 {len(expected)} 不相等")
+
+    panel_numbers = [p[0] for p in panels]
+    if panel_numbers != list(range(1, len(panels) + 1)):
+        errors.append(f"P3 面板 ID 必须从 P01 连续编号；当前为 {panel_numbers}")
+
+    mapped_shots = [p[1] for p in panels]
+    if len(mapped_shots) != len(set(mapped_shots)):
+        errors.append("P3 故事板存在重复 SHOT 映射；每个 SHOT 只能出现一次")
+
+    for i, panel in enumerate(panels):
+        if i >= len(expected):
+            break
+        exp_number, exp_shot, exp_beat = expected[i]
+        panel_number, panel_shot, panel_beat = panel
+        if panel_shot != exp_shot:
+            errors.append(f"P3 面板 P{panel_number:02d} 映射 {panel_shot}，应为 {exp_shot}")
+        if panel_beat != exp_beat:
+            errors.append(f"P3 面板 P{panel_number:02d} 的 BEAT ID={panel_beat}，应为 {exp_beat}")
+        if panel_shot.endswith(tuple(str(n) for n in range(10))) and panel_shot != exp_shot:
+            pass
+
+    return errors
+
+
 def self_test():
     good = """### 镜头 01 | SHOT-01 | BEAT-01 | 室外 | 中景 | 35mm | 侧45度 | 固定 | 人物镜头
 对应节拍：BEAT-01 · 主角发现门锁被破坏
@@ -162,6 +208,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", nargs="?")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--panels", help="P3 故事板文档；核对面板与 SHOT / BEAT 一对一映射")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
 
@@ -178,6 +225,13 @@ def main():
         return 2
 
     errors, stats = check_text(text)
+    if args.panels:
+        try:
+            panel_text = Path(args.panels).read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError) as exc:
+            print(f"[-] 故事板读取失败：{exc}")
+            return 2
+        errors.extend(check_panel_map(text, panel_text))
     if args.json:
         print(json.dumps({"stats": stats, "errors": errors}, ensure_ascii=False, indent=2))
     else:
