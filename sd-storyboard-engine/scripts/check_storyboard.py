@@ -7,6 +7,7 @@
 
 用法：
   python sd-storyboard-engine/scripts/check_storyboard.py <分镜稿.md>
+  python sd-storyboard-engine/scripts/check_storyboard.py <分镜稿.md> --panels <P3故事板.md>
   python sd-storyboard-engine/scripts/check_storyboard.py --self-test
 """
 import argparse
