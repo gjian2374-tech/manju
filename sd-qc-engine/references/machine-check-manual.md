@@ -344,7 +344,26 @@ python scripts/check_package.py
 
 ---
 
-## 八、P4.5 预演故事板机检（`check_p45.py` · 2026-10-21 合并保留）
+## 八、P3 / P4.5 分镜与故事板机检
+
+### 8.1 P3 结构化分镜与面板映射（`check_storyboard.py`）
+
+分镜稿完成后先检查 SHOT 序列；P3 故事板生成后追加 `--panels`。**有 P3 故事板却不跑面板映射检查 = P3 未验收。**
+
+```bash
+python sd-storyboard-engine/scripts/check_storyboard.py <分镜稿.md>
+python sd-storyboard-engine/scripts/check_storyboard.py <分镜稿.md> --panels <P3故事板.md>
+```
+
+检查内容：`SHOT-01` / `BEAT-01` ID、标题序号与 SHOT ID 一致、镜头连续编号、13 个必需字段、状态 `state_in → state_out`；传入 `--panels` 后，再核对 P3 面板数量、连续面板 ID、SHOT ID 顺序、BEAT ID 与源分镜严格一对一。该脚本只验结构，不代替 Q1–Q5 的人工语义审查。
+
+### 8.2 P4.5 预演故事板机检（`check_p45.py` · 2026-10-21 合并保留）
+
+> P1 只把 P4.5 接进契约层（CT5-P45），没有结构机检。本仓保留专用结构检查：**附件写完必须跑，FAIL 清零才交付**。必须传入对应 P4 投喂稿，才能启用 P45A/P45B/P45C 的镜号、格数、景别和重复映射交叉核验。
+
+```bash
+python sd-storyboard-engine/scripts/check_p45.py <项目名>-预演故事板.md --segments <段数> --feed <投喂稿.md>
+```
 
 > P1 只把 P4.5 接进契约层（CT5-P45），没有结构机检。本仓保留专用结构检查：**附件写完必须跑，FAIL 清零才交付**。
 
