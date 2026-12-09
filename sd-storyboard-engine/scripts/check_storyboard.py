@@ -24,7 +24,7 @@ FIELD_NAMES = [
     "状态", "光影", "色调", "台词", "重音", "人声", "音效",
 ]
 EMPTY_OK = {"动作链", "台词", "重音", "人声", "音效"}
-FIELD_RE = re.compile(r"^(" + "|".join(map(re.escape, FIELD_NAMES + ["镜内关键帧"])) + r")：\s*(.*)$", re.M)
+FIELD_RE = re.compile(r"^(" + "|".join(map(re.escape, FIELD_NAMES + ["镜内关键帧"])) + r")：[ \t]*(.*)$", re.M)
 
 
 def split_shots(text):
