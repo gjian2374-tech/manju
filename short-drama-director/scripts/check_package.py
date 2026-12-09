@@ -553,10 +553,12 @@ check("㉓ 故事板图标准文件存在（sd-storyboard-engine/references/stor
 arch = read(os.path.join(sbe, "references", "storyboard-generation-architecture.md")) if sbe else ""
 check("㉓ 分镜架构文件存在且定义 BEAT/SHOT/ACTION_PHASE/KEYFRAME 四层",
       bool(sbe) and os.path.isfile(os.path.join(sbe, "references", "storyboard-generation-architecture.md"))
-      and all(k in arch for k in ("BEAT", "SHOT", "ACTION_PHASE", "KEYFRAME")))
+      and all(k in arch for k in ("BEAT", "SHOT", "ACTION_PHASE", "KEYFRAME"))
+      and "唯一生产源" in arch and "SHOT-01" in arch)
 check("㉓ 故事板一格一真实 SHOT，镜内关键帧不增加面板",
       "一格 = 一个真实镜头" in sbs and "镜内动作阶段 / 关键帧不得额外生成剪辑点" in sbs
-      and "不得合并多个 SHOT 到同一格" in sbs)
+      and "不得合并多个 SHOT 到同一格" in sbs
+      and "SHOT ID" in sbs and "BEAT ID" in sbs)
 _shot_validator = read(os.path.join(sbe, "scripts", "check_storyboard.py")) if sbe else ""
 check("㉓ 分镜稿结构检查器存在并核验 SHOT/BEAT ID 与 13 个必需字段",
       bool(sbe) and os.path.isfile(os.path.join(sbe, "scripts", "check_storyboard.py"))
