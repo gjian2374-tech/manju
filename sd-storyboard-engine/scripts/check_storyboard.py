@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""check_storyboard.py — 分镜稿结构检查器。
+
+检查真实 SHOT 的结构字段、编号、BEAT 回溯与状态前后态。
+本工具只检查结构完整性，不替代导演对动作、空间、物理因果和 Q1–Q5 的判断。
+
+用法：
+  python sd-storyboard-engine/scripts/check_storyboard.py <分镜稿.md>
+  python sd-storyboard-engine/scripts/check_storyboard.py --self-test
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+TITLE_RE = re.compile(
+    r"^### 镜头\s*(\d+)\s*\|\s*(SHOT-[A-Z0-9_-]+)\s*\|\s*(BEAT-[A-Z0-9_-]+)\s*\|",
+    re.M,
+)
+FIELD_NAMES = [
+    "对应节拍", "本镜目的", "时长预算", "场景", "画面内容", "动作链",
+    "状态", "光影", "色调", "台词", "重音", "人声", "音效",
+]
+EMPTY_OK = {"动作链", "台词", "重音", "人声", "音效"}
+FIELD_RE = re.compile(r"^(" + "|".join(map(re.escape, FIELD_NAMES + ["镜内关键帧"])) + r")：\s*(.*)$", re.M)
+
+
+def split_shots(text):
+    matches = list(TITLE_RE.finditer(text))
+    shots = []
+    for i, match in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        shots.append((match, text[match.start():end]))
+    return shots
+
+
+def check_text(text):
+    errors, stats = [], {"shots": 0}
+    shots = split_shots(text)
+    stats["shots"] = len(shots)
+    if not shots:
+        return ["未识别到标准镜头标题：### 镜头 N | SHOT-01 | BEAT-01 | ..."], stats
+
+    numbers, shot_ids = [], set()
+    for match, block in shots:
+        number, shot_id, beat_id = int(match.group(1)), match.group(2), match.group(3)
+        numbers.append(number)
+        if shot_id in shot_ids:
+            errors.append(f"镜头 {number:02d}：SHOT ID {shot_id} 重复")
+        shot_ids.add(shot_id)
+
+        fields = {}
+        for field_match in FIELD_RE.finditer(block):
+            fields.setdefault(field_match.group(1), []).append(field_match.group(2).strip())
+
+        for name in FIELD_NAMES:
+            values = fields.get(name, [])
+            if not values:
+                errors.append(f"{shot_id}：缺少字段「{name}」")
+            elif len(values) > 1:
+                errors.append(f"{shot_id}：字段「{name}」重复出现 {len(values)} 次")
+            elif not values[0] and name not in EMPTY_OK:
+                errors.append(f"{shot_id}：字段「{name}」内容为空")
+            elif values[0] in ("无", "—") and name not in EMPTY_OK:
+                errors.append(f"{shot_id}：字段「{name}」不能用「无/—」代替")
+
+        beat_values = fields.get("对应节拍", [])
+        if beat_values and beat_id not in beat_values[0]:
+            errors.append(f"{shot_id}：标题 BEAT ID={beat_id}，但「对应节拍」未回填该 ID")
+
+        state_values = fields.get("状态", [])
+        if state_values and state_values[0] not in ("无", "—") and "→" not in state_values[0]:
+            errors.append(f"{shot_id}：状态字段必须明确 state_in → state_out")
+
+    expected = list(range(1, len(numbers) + 1))
+    if numbers != expected:
+        errors.append(f"镜头序号必须从 1 连续递增；当前为 {numbers}")
+
+    return errors, stats
+
+
+def self_test():
+    good = """### 镜头 01 | SHOT-01 | BEAT-01 | 室外 | 中景 | 35mm | 侧45度 | 固定 | 人物镜头
+对应节拍：BEAT-01 · 主角发现门锁被破坏
+本镜目的：让观众看清门锁损坏，建立危险已接近的信息
+时长预算：3–4 秒
+场景：老楼门口
+画面内容：主角站在门框左侧，低头看向断裂的锁舌，右手悬停在门把上。
+动作链：主角伸手触碰断裂锁舌，锁舌轻晃。
+镜内关键帧：无
+状态：state_in 主角站立、双手空置 → state_out 主角右手触碰门锁
+光影：走廊顶灯从右上方照亮门锁
+色调：冷灰色，色温 4300K
+台词：无
+重音：无
+人声：短促吸气
+音效：金属锁舌轻响
+
+### 镜头 02 | SHOT-02 | BEAT-01 | 室外 | 近景 | 50mm | 侧面平视 | 缓推 | 人物镜头
+对应节拍：BEAT-01 · 主角确认门锁被破坏
+本镜目的：呈现主角意识到危险后的微表情变化
+时长预算：2–3 秒
+场景：老楼门口
+画面内容：主角抬眼望向门内，眉心收紧，右手仍停在门锁旁。
+动作链：无复杂动作链
+状态：state_in 主角右手触碰门锁 → state_out 主角抬眼望向门内
+光影：门内暖光勾出侧脸轮廓
+色调：冷暖对照，色温 4100K
+台词：无
+重音：无
+人声：无
+音效：门内传来轻微脚步声
+"""
+    errors, stats = check_text(good)
+    assert not errors, errors
+    assert stats["shots"] == 2
+
+    bad_missing = good.replace("光影：走廊顶灯从右上方照亮门锁\n", "")
+    errors, _ = check_text(bad_missing)
+    assert any("缺少字段「光影」" in e for e in errors), errors
+
+    bad_duplicate = good.replace("SHOT-02", "SHOT-01")
+    errors, _ = check_text(bad_duplicate)
+    assert any("SHOT ID SHOT-01 重复" in e for e in errors), errors
+
+    bad_beat = good.replace("对应节拍：BEAT-01 · 主角发现门锁被破坏", "对应节拍：BEAT-02 · 主角发现门锁被破坏")
+    errors, _ = check_text(bad_beat)
+    assert any("标题 BEAT ID=BEAT-01" in e for e in errors), errors
+
+    bad_order = good.replace("镜头 02", "镜头 03")
+    errors, _ = check_text(bad_order)
+    assert any("镜头序号必须从 1 连续递增" in e for e in errors), errors
+
+    bad_state = good.replace("state_in 主角站立、双手空置 → state_out 主角右手触碰门锁", "主角站立")
+    errors, _ = check_text(bad_state)
+    assert any("状态字段必须明确" in e for e in errors), errors
+
+    bad_budget = good.replace("时长预算：3–4 秒", "时长预算：")
+    errors, _ = check_text(bad_budget)
+    assert any("字段「时长预算」内容为空" in e for e in errors), errors
+
+    print("[+] storyboard self-test PASSED (7 cases)")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", nargs="?")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+
+    if args.self_test:
+        self_test()
+        return 0
+    if not args.file:
+        parser.error("请提供分镜稿文件，或使用 --self-test")
+
+    try:
+        text = Path(args.file).read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"[-] 读取失败：{exc}")
+        return 2
+
+    errors, stats = check_text(text)
+    if args.json:
+        print(json.dumps({"stats": stats, "errors": errors}, ensure_ascii=False, indent=2))
+    else:
+        print(f"[i] {args.file} · 真实 SHOT {stats['shots']}")
+        for error in errors:
+            print("[-] FAIL: " + error)
+        print("[+] PASS" if not errors else f"[-] FAIL {len(errors)}")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
