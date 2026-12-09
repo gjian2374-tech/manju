@@ -269,6 +269,14 @@ def run_self_test():
     e, _, _ = check_text(missing, "测试-预演故事板.md", feed_text=feed)
     assert any("P45A" in x for x in e), e
 
+    duplicate = good.replace("〔镜3 近景〕", "〔镜2 近景〕")
+    e, _, _ = check_text(duplicate, "测试-预演故事板.md", feed_text=feed)
+    assert any("重复映射" in x for x in e), e
+
+    short_board = re.sub(r"第 3 格：.*\\n", "", good)
+    e, _, _ = check_text(short_board, "测试-预演故事板.md", feed_text=feed)
+    assert any("P45B" in x for x in e), e
+
     bad1 = good.replace("**风险提示**：两人容易互换左右\n", "")
     e, _, _ = check_text(bad1, "测试-预演故事板.md")
     assert any("P451" in x for x in e), e
@@ -298,7 +306,7 @@ def run_self_test():
     e, _, _ = check_text(good, "测试-预演故事板.md", expected_segments=2)
     assert any("P457" in x for x in e), e
 
-    print("[+] self-test PASSED (10 cases)")
+    print("[+] self-test PASSED (12 cases)")
 
 
 def main(argv):
