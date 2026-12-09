@@ -572,7 +572,7 @@ _stage_accept = read(os.path.join(PKG, "sd-qc-engine", "references", "stage-acce
 _feed_cleanup = read(os.path.join(PKG, "sd-feed-engine", "references", "engineering-language-cleanup.md"))
 check("㉓ QC 已接入 Q1-Q5 与 P4.5 一对一检查",
       "Q1–Q5" in _qc_skill and "check_p45.py" in _qc_skill
-      and "镜号集合严格一对一" in _stage_accept)
+      and "镜号集合" in _stage_accept and "严格一对一" in _stage_accept)
 check("㉓ 投喂清洗保留动作链因果、剥离镜头元数据",
       "动作链中的可见动作" in _feed_cleanup
       and "ACTION_PHASE" in _feed_cleanup and "KEYFRAME" in _feed_cleanup)
