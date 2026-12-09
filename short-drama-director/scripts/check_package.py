@@ -591,9 +591,10 @@ check("㉓ 故事板分段时长引用模型适配权威，不混用 2.5 / 2.0 �
 _qc_skill = read(os.path.join(PKG, "sd-qc-engine", "SKILL.md"))
 _stage_accept = read(os.path.join(PKG, "sd-qc-engine", "references", "stage-acceptance-table.md"))
 _feed_cleanup = read(os.path.join(PKG, "sd-feed-engine", "references", "engineering-language-cleanup.md"))
-check("㉓ QC 已接入 Q1-Q5 与 P4.5 一对一检查",
-      "Q1–Q5" in _qc_skill and "check_p45.py" in _qc_skill
-      and "镜号集合" in _stage_accept and "严格一对一" in _stage_accept)
+check("㉓ QC 已接入 P3 结构检查、Q1-Q5 与 P4.5 投喂核对",
+      "Q1–Q5" in _qc_skill and "check_storyboard.py" in _qc_skill
+      and "--panels" in _qc_skill and "check_p45.py" in _qc_skill
+      and "SHOT ID / BEAT ID" in _stage_accept and "严格一对一" in _stage_accept)
 check("㉓ 投喂清洗保留动作链因果、剥离镜头元数据",
       "动作链中的可见动作" in _feed_cleanup
       and "ACTION_PHASE" in _feed_cleanup and "KEYFRAME" in _feed_cleanup)
