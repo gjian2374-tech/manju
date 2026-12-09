@@ -213,7 +213,7 @@
 
 | 下游 | 从本层拿什么 |
 |---|---|
-| `sd-storyboard-engine`（逐镜故事板） | 每个节拍的起止站位、动作相位、视觉主焦点 → 变成面板 |
+| `sd-storyboard-engine`（逐镜故事板） | 每个 BEAT 的起止站位、因果变化与视觉主焦点 → 设计 SHOT；每个已批准 SHOT 对应一个故事板面板，镜内 ACTION_PHASE / KEYFRAME 另列，不把节拍直接等同面板 |
 | `asset-spatial-ledger.md` §三（投喂执行） | 人物初始位 + 位移 → 翻译成一行式【站位声明】 |
 | `sd-qc-engine/references/editing-transition-gate.md` | 镜头策略模式 + 禁切区 → 落成生成段与切点 |
 

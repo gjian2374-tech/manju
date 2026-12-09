@@ -11,7 +11,7 @@
 ![Version](https://img.shields.io/badge/版本-V8.2.0--SLIM-6a5acd?style=for-the-badge)
 ![Structure](https://img.shields.io/badge/结构-1%20总控%20%7C%2010%20子技能-8e44ad?style=for-the-badge)
 ![Rulebooks](https://img.shields.io/badge/规则库-53%20份-00b4d8?style=for-the-badge)
-![Files](https://img.shields.io/badge/文件-174-2ec4b6?style=for-the-badge)
+![Files](https://img.shields.io/badge/文件-176-2ec4b6?style=for-the-badge)
 ![QC](https://img.shields.io/badge/机检-C1~C41-ff6b6b?style=for-the-badge)
 
 ![Models](https://img.shields.io/badge/模型-Seedance%202.5%20%7C%202.0-9d4edd?style=for-the-badge)
@@ -153,7 +153,7 @@
 | 🎙️ **台词** | 七维诊断 + 语速自检 | 三维语速档、超长句拆镜、金句气口；统一 `台词：【角色（语气）："…"】`，2.0 / 2.5 同规格 |
 | 🖼️ **资产** | Asset-First 资产包 | 角色板 / 场景五宫格 / 道具图；CHR/AUD/PRP/SCN/Uxx 台账；A0~A3 按需触发 |
 | 🎥 **空间** | 站位声明 + 分级 | 五要素 + 轴线锁 + 位移链；S0~S4；180° 轴线；人物账连续 · 摆位必入画 |
-| 🎬 **分镜** | 文武双模 + 故事板图 | 文戏微表情六阶段 / 武戏 PREVIS；★故事板图（动作相位七态拆格）· 剧情分镜格 |
+| 🎬 **分镜** | 文武双模 + 镜头审核故事板 | BEAT→SHOT→ACTION_PHASE→KEYFRAME 四层分离；一格一真实镜头；复杂镜内关键帧另列；拼版默认人工审核；剧情分镜格 |
 | ⚔️ **打戏** | 三大打戏引擎 | 通用 / 玄幻仙侠 / 真人写实——分域专精，总控不持有打戏规则 |
 | 🚀 **投喂** | 七段式 | 【画幅风格】→【场景资产】→【核心人物】→【站位声明】→【时间轴分镜】→【音效】→【强制禁止项】 |
 | 🚫 **禁令** | 禁令失效三改法 | 模型对否定不敏感、对词根敏感——换词 / 主体优先 / 触发器移除；`C28a~c 台词机械化` 探测亦在此层 |

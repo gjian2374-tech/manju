@@ -11,6 +11,7 @@
   python sd-storyboard-engine/scripts/check_p45.py <预演故事板.md>
       [--segments N]   期望段数（从投喂稿/项目段数传入）；不传则只做内部一致性
       [--m2]           已入库形态，允许「已核验 / 看图」类表述
+      [--feed <投喂稿.md>]  启用 P45A/P45B：核对面板与真实 SHOT 一对一、景别一致
       [--json]
       [--self-test]
 
@@ -18,6 +19,8 @@
   P450 文件命名（须以 -预演故事板.md 结尾）                        WARN
   P451 段结构：缺「本段要验什么 / 风险提示 / 故事板提示词 / 看图先看这三点」  ERROR
   P452 格数：声明（N 格）与实际「第 k 格」数量/编号不一致              ERROR
+  P45B 启用 --feed 时：面板数必须等于镜头数，且镜号集合严格相等            ERROR
+  P45C 启用 --feed 时：投喂稿同段镜号不得重复；单格只允许出现一个镜号标记     ERROR
   P453 六问：每格缺项（谁在哪/朝哪/看哪/做什么/镜头在哪/光从哪来）      ERROR(缺≥2) / WARN(缺1)
   P454 术语污染：九宫格/CLEAN_GRID/SHOT_TEXT/action_phase/D锁/R1~R3/图STB/七段式  ERROR
   P455 占位与跨格引用：同上/见上/略/TBD/待补                        ERROR
@@ -55,7 +58,7 @@ SIX = {
 }
 
 
-# ★P3 新增：格内镜号标注 `〔镜N 景别〕`，多镜合写 `〔镜N+M 景别〕`
+# ★每个故事板面板只允许映射一个真实 SHOT；多镜合写保留为可识别错误，不再作为合法格式。
 PANEL_SHOT_RE = re.compile(r'〔镜\s*(\d+)(?:\s*[+＋]\s*(\d+))?\s*([^〕]*?)〕')
 FEED_BLOCK_RE = re.compile(r'```text\n(.*?)```', re.S)
 FEED_SHOT_RE = re.compile(r'- \d\d:\d\d-\d\d:\d\d \[镜头\s*(\d+)\] ([^・·]+)[・·]')
@@ -72,6 +75,24 @@ def parse_feed(text):
                 d[int(m.group(1))] = m.group(2).strip()
         out[i] = d
     return out
+
+
+def parse_feed_duplicates(text):
+    """返回投喂稿各段重复出现的镜号：{段号: [重复镜号]}。"""
+    duplicates = {}
+    for i, block in enumerate(FEED_BLOCK_RE.findall(text or ''), 1):
+        seen, repeated = set(), set()
+        for ln in block.split('\n'):
+            m = FEED_SHOT_RE.match(ln.strip())
+            if not m:
+                continue
+            shot = int(m.group(1))
+            if shot in seen:
+                repeated.add(shot)
+            seen.add(shot)
+        if repeated:
+            duplicates[i] = sorted(repeated)
+    return duplicates
 
 
 def split_segments(text):
@@ -144,9 +165,11 @@ def check_text(text, path="", expected_segments=None, m2=False, feed_text=None):
         for n, panel in panels:
             if not PANEL_SHOT_RE.search(panel):
                 errors.append(
-                    f"P459 {tag} 第{n}格未标投喂稿镜号——须写成「第{n}格：〔镜N 景别〕…」，"
-                    "N 就是投喂稿该段的镜头号；一格合并多镜时写〔镜N+M 景别〕。"
-                    "（没有镜号就无法核对，故事板会变成另一部片）")
+                    f"P459 {tag} 第{n}格未标唯一投喂稿镜号——须写成「第{n}格：〔镜N 景别〕…」，"
+                    "N 必须是投喂稿该段的一个真实镜头号；一格不得合并多个镜头。"
+                    "（没有唯一镜号就无法一对一核对）")
+            elif PANEL_SHOT_RE.search(panel).group(2):
+                errors.append(f"P459 {tag} 第{n}格合并了多个镜头——一格只能对应一个真实 SHOT")
 
         for n, panel in panels:
             # ★P6.3 空镜格豁免：写明「空镜 / 无人物 / 一个人都没有」的格不要求人相关四问
@@ -189,14 +212,19 @@ def check_text(text, path="", expected_segments=None, m2=False, feed_text=None):
     # ★P3 新增 P45A：传了 --feed 就逐格核对景别与覆盖（"故事板 = 投喂稿的画面版"这道门）
     if feed_text:
         fmap = parse_feed(feed_text)
+        feed_duplicates = parse_feed_duplicates(feed_text)
         for num, heading, body in segments:
             blk = prompt_block(body)
             tag = f"[段{num}]"
             covered = set()
+            if feed_duplicates.get(num):
+                errors.append(f"P45C {tag} 投喂稿重复使用镜号 {feed_duplicates[num]}——每个 SHOT 只能出现一次")
             for n, panel in PANEL_RE.findall(blk):
-                m = PANEL_SHOT_RE.search(panel)
-                if not m:
+                mappings = list(PANEL_SHOT_RE.finditer(panel))
+                if len(mappings) != 1:
+                    errors.append(f"P45C {tag} 第{n}格包含 {len(mappings)} 个镜号标记——每格必须且只能标一个 SHOT")
                     continue
+                m = mappings[0]
                 shot = int(m.group(1))
                 also = int(m.group(2)) if m.group(2) else None
                 size = m.group(3).strip()
@@ -204,6 +232,8 @@ def check_text(text, path="", expected_segments=None, m2=False, feed_text=None):
                 if also:
                     covered.add(also)
                 fed = fmap.get(num, {})
+                if also:
+                    errors.append(f"P45A {tag} 第{n}格包含多镜映射——一格只能对应一个 SHOT")
                 if shot not in fed:
                     errors.append(f"P45A {tag} 第{n}格标了「镜{shot}」，但投喂稿该段只有 "
                                   f"{sorted(fed) or '无'} 号镜——镜号对不上")
@@ -215,13 +245,16 @@ def check_text(text, path="", expected_segments=None, m2=False, feed_text=None):
                         "景别必须一致（故事板是投喂稿的画面版，不是另一套分镜）")
             n_panels = len(PANEL_RE.findall(blk))
             n_shots = len(fmap.get(num, {}))
-            if n_shots and n_panels > n_shots:
-                warns.append(f"P45B {tag} 故事板 {n_panels} 格 > 投喂稿 {n_shots} 镜——"
-                             "多出来的格没有对应镜（格数应等于镜数；要加内容请先改投喂稿）")
+            if n_panels != n_shots:
+                errors.append(f"P45B {tag} 故事板 {n_panels} 格，但投喂稿 {n_shots} 镜——格数必须完全相等")
+            dupes = sorted(x for x in covered if sum(1 for _n, panel in PANEL_RE.findall(blk)
+                          if (PANEL_SHOT_RE.search(panel) and int(PANEL_SHOT_RE.search(panel).group(1)) == x)) > 1)
+            if dupes:
+                errors.append(f"P45A {tag} 镜号 {dupes} 被重复映射——每个镜号只能出现一次")
             miss = sorted(set(fmap.get(num, {})) - covered)
-            if miss:
-                warns.append(f"P45A {tag} 投喂稿镜 {miss} 没有对应格——"
-                             "要么补格，要么在某一格用〔镜N+M〕合并标明")
+            extra = sorted(covered - set(fmap.get(num, {})))
+            if miss or extra:
+                errors.append(f"P45A {tag} 镜号集合不一致：缺少 {miss or '无'}，多出 {extra or '无'}；必须一对一全覆盖")
 
     return errors, warns, stats
 
@@ -248,6 +281,26 @@ def run_self_test():
 """
     e, w, s = check_text(good, "测试-预演故事板.md")
     assert not e, e
+
+    feed = "```text\n- 00:00-00:03 [镜头1] 中景 · 平视 · 固定。\n- 00:03-00:06 [镜头2] 中近景 · 侧拍 · 缓推。\n- 00:06-00:09 [镜头3] 近景 · 过肩 · 固定。\n```"
+    e, _, _ = check_text(good, "测试-预演故事板.md", feed_text=feed)
+    assert not e, e
+
+    merged = good.replace("〔镜1 中景〕", "〔镜1+2 中景〕")
+    e, _, _ = check_text(merged, "测试-预演故事板.md", feed_text=feed)
+    assert any("P459" in x or "P45A" in x for x in e), e
+
+    missing = good.replace("〔镜3 近景〕", "〔镜4 近景〕")
+    e, _, _ = check_text(missing, "测试-预演故事板.md", feed_text=feed)
+    assert any("P45A" in x for x in e), e
+
+    duplicate = good.replace("〔镜3 近景〕", "〔镜2 近景〕")
+    e, _, _ = check_text(duplicate, "测试-预演故事板.md", feed_text=feed)
+    assert any("重复映射" in x for x in e), e
+
+    long_feed = feed.replace("- 00:06-00:09 [镜头3] 近景 · 过肩 · 固定。", "- 00:06-00:09 [镜头3] 近景 · 过肩 · 固定。\n- 00:09-00:12 [镜头4] 全景 · 高位 · 固定。")
+    e, _, _ = check_text(good, "测试-预演故事板.md", feed_text=long_feed)
+    assert any("P45B" in x for x in e), e
 
     bad1 = good.replace("**风险提示**：两人容易互换左右\n", "")
     e, _, _ = check_text(bad1, "测试-预演故事板.md")
@@ -278,7 +331,17 @@ def run_self_test():
     e, _, _ = check_text(good, "测试-预演故事板.md", expected_segments=2)
     assert any("P457" in x for x in e), e
 
-    print("[+] self-test PASSED (7 cases)")
+    multi_tag = good.replace("〔镜1 中景〕", "〔镜1 中景〕 + 〔镜2 近景〕")
+    e, _, _ = check_text(multi_tag, "测试-预演故事板.md", feed_text=feed)
+    assert any("P45C" in x for x in e), e
+
+    duplicate_feed = feed.replace(
+        "- 00:06-00:09 [镜头3] 近景 · 过肩 · 固定。",
+        "- 00:06-00:09 [镜头2] 近景 · 过肩 · 固定。")
+    e, _, _ = check_text(good, "测试-预演故事板.md", feed_text=duplicate_feed)
+    assert any("P45C" in x for x in e), e
+
+    print("[+] self-test PASSED (14 cases)")
 
 
 def main(argv):

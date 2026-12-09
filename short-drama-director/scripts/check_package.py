@@ -58,7 +58,7 @@
        （治「人物/场景/站位都有 @ 锚点，唯独道具没有，只能写镜行括号夹注「（图9）」」）
 [E*27] 特写占比与分镜字段完整性域（2026-10-13 项目体检修复）：
        ◈ 特写占比口径写死（人物特写含人体局部肢体 / 物件特写不计入 / 判定基准在案）
-         + 补机检 C18n（含 4 条自检用例）+ 故事板引擎增设「逐镜九字段完整性」硬自检
+         + 补机检 C18n（含 4 条自检用例）+ 故事板引擎增设「逐镜 13 个必需字段 + 可选关键帧」硬自检
        （◇1~◇3 已被 [E*26] 占用，本域改用 ◈1~◈3 编号）
        （治「硬指标只写不检」与「分镜稿漏栏无兜底」：72 镜人物特写 19.4% 低于下限而机检零告警）
 [E*28] 粉丝系统性意见全修域（2026-10-13 · 剧本 5 条 + 分镜 3 条 · 全修裁定）：
@@ -550,19 +550,66 @@ sbe = sub_skill_path("sd-storyboard-engine")
 sbs = read(os.path.join(sbe, "references", "storyboard-sheet-template.md")) if sbe else ""
 check("㉓ 故事板图标准文件存在（sd-storyboard-engine/references/storyboard-sheet-template.md）",
       bool(sbe) and os.path.exists(os.path.join(sbe, "references", "storyboard-sheet-template.md")))
-check("㉓ 故事板图含七态动作相位（起始/过程/接触/顶点/结果/反应/出口）",
-      all(k in sbs for k in ("起始", "过程", "接触", "顶点", "结果", "反应", "出口")))
+arch = read(os.path.join(sbe, "references", "storyboard-generation-architecture.md")) if sbe else ""
+check("㉓ 分镜架构文件存在且定义 BEAT/SHOT/ACTION_PHASE/KEYFRAME 四层",
+      bool(sbe) and os.path.isfile(os.path.join(sbe, "references", "storyboard-generation-architecture.md"))
+      and all(k in arch for k in ("BEAT", "SHOT", "ACTION_PHASE", "KEYFRAME"))
+      and "唯一生产源" in arch and "SHOT-01" in arch)
+check("㉓ 故事板一格一真实 SHOT，镜内关键帧不增加面板",
+      "一格 = 一个真实镜头" in sbs and "镜内动作阶段 / 关键帧不得额外生成剪辑点" in sbs
+      and "不得合并多个 SHOT 到同一格" in sbs
+      and "SHOT ID" in sbs and "BEAT ID" in sbs and "shot-panel-map" in sbs)
+_shot_validator = read(os.path.join(sbe, "scripts", "check_storyboard.py")) if sbe else ""
+check("㉓ 分镜稿结构检查器存在并核验 SHOT/BEAT ID 与 13 个必需字段",
+      bool(sbe) and os.path.isfile(os.path.join(sbe, "scripts", "check_storyboard.py"))
+      and "SHOT ID" in _shot_validator and "BEAT ID" in _shot_validator
+      and "check_panel_map" in _shot_validator and "MAP_BLOCK_RE" in _shot_validator and "--panels" in _shot_validator
+      and "13 个必需字段" in read(os.path.join(sbe, "SKILL.md")))
 check("㉓ 故事板图声明「每段一张」且「禁机械九宫格」",
       "每段一张" in sbs and "九宫格" in sbs and ("不机械九宫格" in sbs or "禁机械凑九宫格" in sbs or "禁止为了版式好看强行凑 9 格" in sbs))
-check("㉓ 故事板图含 CLEAN_GRID 干净版 + 出口帧=下段入口帧 + 面板边界≠剪辑点",
-      "CLEAN_GRID" in sbs and "TECHNICAL_ANNOTATED" in sbs
-      and ("出口帧 = 下段入口帧" in sbs or "出口】面板 = 下段" in sbs or "出口帧" in sbs)
-      and "面板边界" in sbs)
+check("㉓ 故事板拼版默认仅人工审核，单镜关键帧单独提取",
+      "人工审核" in sbs and "单镜关键帧" in sbs and "默认不入视频参考图槽" in sbs)
 check("㉓ 故事板图声明与五宫格场景图/HTML 看板/15 格 PREVIS 四者互不替代",
       "五宫格场景图" in sbs and "storyboard-board-lite" in sbs)
-check("㉓ sd-storyboard-engine SKILL 挂线故事板图（章节 + 规则库索引 + 契约）",
+check("㉓ sd-storyboard-engine SKILL 挂线统一架构与故事板规则",
       bool(sbe) and "storyboard-sheet-template.md" in read(os.path.join(sbe, "SKILL.md"))
-      and "故事板图" in read(os.path.join(sbe, "SKILL.md")))
+      and "storyboard-generation-architecture.md" in read(os.path.join(sbe, "SKILL.md"))
+      and "一格一镜" in read(os.path.join(sbe, "SKILL.md")))
+_p45_script = read(os.path.join(sbe, "scripts", "check_p45.py")) if sbe else ""
+_p45_doc = read(os.path.join(sbe, "references", "p45-previs-storyboard.md")) if sbe else ""
+_model_adapter = read(os.path.join(BASE, "references", "model-adapters.md"))
+check("㉓ P4.5 检查器具备单格唯一镜号与投喂稿重复镜号检测（P45C）",
+      "P45C" in _p45_script and "parse_feed_duplicates" in _p45_script
+      and "len(mappings) != 1" in _p45_script)
+check("㉓ P4.5 文档要求 --feed 严格核对且测试用例已覆盖",
+      "--feed <投喂稿.md>" in _p45_doc and "P45C" in _p45_doc
+      and "14 个内置用例" in _p45_doc)
+check("㉓ 故事板分段时长引用模型适配权威，不混用 2.5 / 2.0 上限",
+      "model-adapters.md" in sbs and "Seedance 2.5 默认 25–30 秒" in sbs
+      and "不得把 2.0 的时长上限套用到 2.5" in sbs
+      and "Seedance 2.5" in _model_adapter and "Seedance 2.0" in _model_adapter)
+_qc_skill = read(os.path.join(PKG, "sd-qc-engine", "SKILL.md"))
+_stage_accept = read(os.path.join(PKG, "sd-qc-engine", "references", "stage-acceptance-table.md"))
+_feed_cleanup = read(os.path.join(PKG, "sd-feed-engine", "references", "engineering-language-cleanup.md"))
+check("㉓ QC 已接入 P3 结构检查、Q1-Q5 与 P4.5 投喂核对",
+      "Q1–Q5" in _qc_skill and "check_storyboard.py" in _qc_skill
+      and "--panels" in _qc_skill and "check_p45.py" in _qc_skill
+      and "SHOT ID / BEAT ID" in _stage_accept and "严格一对一" in _stage_accept)
+check("㉓ 投喂清洗保留动作链因果、剥离镜头元数据",
+      "动作链中的可见动作" in _feed_cleanup
+      and "ACTION_PHASE" in _feed_cleanup and "KEYFRAME" in _feed_cleanup)
+_combat_contracts = [
+    read(os.path.join(PKG, name, "SKILL.md"))
+    for name in ("sd-combat-engine", "sd-xuanhuan-engine", "sd-real-engine")
+]
+check("㉓ 三个打戏引擎统一遵守 BEAT/SHOT/KEYFRAME 契约",
+      all("共通镜头结构契约" in x and "只有 SHOT 计入镜数" in x
+          and "PREVIS 格" in x for x in _combat_contracts))
+_plot_grid = read(os.path.join(PKG, "sd-storyboard-engine", "references", "plot-deduction-grid.md"))
+_board_lite = read(os.path.join(refs_dir, "storyboard-board-lite.md"))
+check("㉓ 剧情推演宫格与故事板镜头面板概念不混用",
+      "一个**真实 SHOT**" in _plot_grid and "一场戏的叙事推演" in _plot_grid
+      and "13 个必需字段" in _board_lite and "一格一真实 SHOT" in _board_lite)
 
 # ㉔ 场景空间事实五件事
 check("㉔ asset-spatial-ledger §四 含坐标系 / SET_STATE / 空气介质层 / 尺度参照",
@@ -1845,10 +1892,10 @@ section("[E*27] 特写占比与分镜字段完整性域（2026-10-13 项目体�
 #      实测某项目 72 镜人物特写仅 19.4%（低于 25% 下限）而机检 PASSED 零告警。
 #      与道具 @PRP 同属「上游有规定、下游无断言」。
 #   ② 口径歧义：规则只写「物件特写不计入」，**人体局部肢体（手/拳/肩背）是否计入未定义**。
-#   ③ 分镜稿九字段**无任何机检**（validate_prompt 只检投喂稿七段式）→ 某项目 1 镜漏写
+#   ③ 分镜稿逐镜字段**无任何机检**（validate_prompt 只检投喂稿七段式）→ 某项目 1 镜漏写
 #      `光影/色调` 两栏，静默影响下行投喂封装。
 # 裁定：① 口径写死（局部肢体计入 / 纯物件不计入 / 判定基准在案）；② 补机检 C18n + 自检用例；
-#      ③ 故事板引擎增设「逐镜九字段完整性」硬自检。
+#      ③ 故事板引擎增设「逐镜 13 个必需字段 + 可选关键帧」硬自检。
 _camsys = read(os.path.join(PKG, "sd-storyboard-engine", "references", "short-drama-camera-system.md"))
 _vprompt = read(os.path.join(BASE, "scripts", "validate_prompt.py"))
 _sbstory = read(os.path.join(PKG, "sd-storyboard-engine", "SKILL.md"))
@@ -1864,8 +1911,9 @@ check("◈2：validate_prompt.py 已补 C18n（常量 + 实现 + docstring 声�
       and "WARN  C18n 人物特写占比" in _vprompt
       and "# 70f) C18n" in _vprompt
       and "# 70i) C18n" in _vprompt)
-check("◈3：故事板引擎已设「逐镜字段完整性」硬自检（九字段齐全 + 不删行 + 说明机检为何抓不到）",
+check("◈3：故事板引擎已设逐镜 13 字段硬自检（BEAT/目的/预算/动作链/状态等）",
       "交付前硬自检：逐镜字段完整性" in _sbstory
+      and all(k in _sbstory for k in ("对应节拍", "本镜目的", "时长预算", "动作链", "镜内关键帧", "画面内容", "光影", "色调", "台词"))
       and "不得整行删掉" in _sbstory
       and "该缺陷**机检抓不到**" in _sbstory)
 
@@ -2628,6 +2676,7 @@ _gate_scripts = [
     "short-drama-director/scripts/style-lock-recommend.py",
     "sd-feed-engine/scripts/gate_check.py",
     "sd-storyboard-engine/scripts/check_p45.py",
+    "sd-storyboard-engine/scripts/check_storyboard.py",
     # ★P11 补入：此前完全游离于自测体系之外
     "sd-feed-engine/scripts/script_feed_diff.py",
     "sd-qc-engine/scripts/validate_seedance_segment_map.py",
@@ -2666,7 +2715,7 @@ check("◑25 全部门禁脚本 --self-test 实跑通过（防「查字面假绿
 def _count_pkg_files(root):
     n = 0
     for _dp, _dns, _fns in os.walk(root):
-        _dns[:] = [d for d in _dns if d != "__pycache__"]
+        _dns[:] = [d for d in _dns if d not in ("__pycache__", ".git")]
         n += sum(1 for _f in _fns if not _f.endswith(".pyc"))
     return n
 
