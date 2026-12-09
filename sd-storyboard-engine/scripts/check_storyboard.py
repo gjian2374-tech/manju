@@ -47,6 +47,9 @@ def check_text(text):
     for match, block in shots:
         number, shot_id, beat_id = int(match.group(1)), match.group(2), match.group(3)
         numbers.append(number)
+        shot_suffix = re.search(r"(\\d+)$", shot_id)
+        if shot_suffix and int(shot_suffix.group(1)) != number:
+            errors.append(f"镜头 {number:02d}：标题序号与 SHOT ID {shot_id} 不一致")
         if shot_id in shot_ids:
             errors.append(f"镜头 {number:02d}：SHOT ID {shot_id} 重复")
         shot_ids.add(shot_id)
@@ -125,6 +128,10 @@ def self_test():
     errors, _ = check_text(bad_duplicate)
     assert any("SHOT ID SHOT-01 重复" in e for e in errors), errors
 
+    bad_id_number = good.replace("SHOT-01", "SHOT-09", 1)
+    errors, _ = check_text(bad_id_number)
+    assert any("标题序号与 SHOT ID" in e for e in errors), errors
+
     bad_beat = good.replace("对应节拍：BEAT-01 · 主角发现门锁被破坏", "对应节拍：BEAT-02 · 主角发现门锁被破坏")
     errors, _ = check_text(bad_beat)
     assert any("标题 BEAT ID=BEAT-01" in e for e in errors), errors
@@ -141,7 +148,7 @@ def self_test():
     errors, _ = check_text(bad_budget)
     assert any("字段「时长预算」内容为空" in e for e in errors), errors
 
-    print("[+] storyboard self-test PASSED (7 cases)")
+    print("[+] storyboard self-test PASSED (8 cases)")
 
 
 def main():
