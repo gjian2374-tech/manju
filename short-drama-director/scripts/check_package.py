@@ -550,19 +550,23 @@ sbe = sub_skill_path("sd-storyboard-engine")
 sbs = read(os.path.join(sbe, "references", "storyboard-sheet-template.md")) if sbe else ""
 check("㉓ 故事板图标准文件存在（sd-storyboard-engine/references/storyboard-sheet-template.md）",
       bool(sbe) and os.path.exists(os.path.join(sbe, "references", "storyboard-sheet-template.md")))
-check("㉓ 故事板图含七态动作相位（起始/过程/接触/顶点/结果/反应/出口）",
-      all(k in sbs for k in ("起始", "过程", "接触", "顶点", "结果", "反应", "出口")))
+arch = read(os.path.join(sbe, "references", "storyboard-generation-architecture.md")) if sbe else ""
+check("㉓ 分镜架构文件存在且定义 BEAT/SHOT/ACTION_PHASE/KEYFRAME 四层",
+      bool(sbe) and os.path.isfile(os.path.join(sbe, "references", "storyboard-generation-architecture.md"))
+      and all(k in arch for k in ("BEAT", "SHOT", "ACTION_PHASE", "KEYFRAME")))
+check("㉓ 故事板一格一真实 SHOT，镜内关键帧不增加面板",
+      "一格 = 一个真实镜头" in sbs and "镜内动作阶段 / 关键帧不得额外生成剪辑点" in sbs
+      and "不得合并多个 SHOT 到同一格" in sbs)
 check("㉓ 故事板图声明「每段一张」且「禁机械九宫格」",
       "每段一张" in sbs and "九宫格" in sbs and ("不机械九宫格" in sbs or "禁机械凑九宫格" in sbs or "禁止为了版式好看强行凑 9 格" in sbs))
-check("㉓ 故事板图含 CLEAN_GRID 干净版 + 出口帧=下段入口帧 + 面板边界≠剪辑点",
-      "CLEAN_GRID" in sbs and "TECHNICAL_ANNOTATED" in sbs
-      and ("出口帧 = 下段入口帧" in sbs or "出口】面板 = 下段" in sbs or "出口帧" in sbs)
-      and "面板边界" in sbs)
+check("㉓ 故事板拼版默认仅人工审核，单镜关键帧单独提取",
+      "人工审核" in sbs and "单镜关键帧" in sbs and "默认不入视频参考图槽" in sbs)
 check("㉓ 故事板图声明与五宫格场景图/HTML 看板/15 格 PREVIS 四者互不替代",
       "五宫格场景图" in sbs and "storyboard-board-lite" in sbs)
-check("㉓ sd-storyboard-engine SKILL 挂线故事板图（章节 + 规则库索引 + 契约）",
+check("㉓ sd-storyboard-engine SKILL 挂线统一架构与故事板规则",
       bool(sbe) and "storyboard-sheet-template.md" in read(os.path.join(sbe, "SKILL.md"))
-      and "故事板图" in read(os.path.join(sbe, "SKILL.md")))
+      and "storyboard-generation-architecture.md" in read(os.path.join(sbe, "SKILL.md"))
+      and "一格一镜" in read(os.path.join(sbe, "SKILL.md")))
 
 # ㉔ 场景空间事实五件事
 check("㉔ asset-spatial-ledger §四 含坐标系 / SET_STATE / 空气介质层 / 尺度参照",
