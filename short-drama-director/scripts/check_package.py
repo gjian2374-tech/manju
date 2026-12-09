@@ -2672,6 +2672,7 @@ _gate_scripts = [
     "short-drama-director/scripts/style-lock-recommend.py",
     "sd-feed-engine/scripts/gate_check.py",
     "sd-storyboard-engine/scripts/check_p45.py",
+    "sd-storyboard-engine/scripts/check_storyboard.py",
     # ★P11 补入：此前完全游离于自测体系之外
     "sd-feed-engine/scripts/script_feed_diff.py",
     "sd-qc-engine/scripts/validate_seedance_segment_map.py",
