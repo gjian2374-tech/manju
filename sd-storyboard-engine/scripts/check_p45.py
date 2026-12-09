@@ -273,8 +273,8 @@ def run_self_test():
     e, _, _ = check_text(duplicate, "测试-预演故事板.md", feed_text=feed)
     assert any("重复映射" in x for x in e), e
 
-    short_board = re.sub(r"第 3 格：.*\n", "", good)
-    e, _, _ = check_text(short_board, "测试-预演故事板.md", feed_text=feed)
+    long_feed = feed.replace("- 00:06-00:09 [镜头3] 近景 · 过肩 · 固定。", "- 00:06-00:09 [镜头3] 近景 · 过肩 · 固定。\n- 00:09-00:12 [镜头4] 全景 · 高位 · 固定。")
+    e, _, _ = check_text(good, "测试-预演故事板.md", feed_text=long_feed)
     assert any("P45B" in x for x in e), e
 
     bad1 = good.replace("**风险提示**：两人容易互换左右\n", "")
