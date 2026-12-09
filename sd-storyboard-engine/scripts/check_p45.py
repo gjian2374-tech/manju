@@ -55,7 +55,7 @@ SIX = {
 }
 
 
-# ★P3 新增：格内镜号标注 `〔镜N 景别〕`，多镜合写 `〔镜N+M 景别〕`
+# ★每个故事板面板只允许映射一个真实 SHOT；多镜合写保留为可识别错误，不再作为合法格式。
 PANEL_SHOT_RE = re.compile(r'〔镜\s*(\d+)(?:\s*[+＋]\s*(\d+))?\s*([^〕]*?)〕')
 FEED_BLOCK_RE = re.compile(r'```text\n(.*?)```', re.S)
 FEED_SHOT_RE = re.compile(r'- \d\d:\d\d-\d\d:\d\d \[镜头\s*(\d+)\] ([^・·]+)[・·]')
@@ -144,9 +144,11 @@ def check_text(text, path="", expected_segments=None, m2=False, feed_text=None):
         for n, panel in panels:
             if not PANEL_SHOT_RE.search(panel):
                 errors.append(
-                    f"P459 {tag} 第{n}格未标投喂稿镜号——须写成「第{n}格：〔镜N 景别〕…」，"
-                    "N 就是投喂稿该段的镜头号；一格合并多镜时写〔镜N+M 景别〕。"
-                    "（没有镜号就无法核对，故事板会变成另一部片）")
+                    f"P459 {tag} 第{n}格未标唯一投喂稿镜号——须写成「第{n}格：〔镜N 景别〕…」，"
+                    "N 必须是投喂稿该段的一个真实镜头号；一格不得合并多个镜头。"
+                    "（没有唯一镜号就无法一对一核对）")
+            elif PANEL_SHOT_RE.search(panel).group(2):
+                errors.append(f"P459 {tag} 第{n}格合并了多个镜头——一格只能对应一个真实 SHOT")
 
         for n, panel in panels:
             # ★P6.3 空镜格豁免：写明「空镜 / 无人物 / 一个人都没有」的格不要求人相关四问
@@ -204,6 +206,8 @@ def check_text(text, path="", expected_segments=None, m2=False, feed_text=None):
                 if also:
                     covered.add(also)
                 fed = fmap.get(num, {})
+                if also:
+                    errors.append(f"P45A {tag} 第{n}格包含多镜映射——一格只能对应一个 SHOT")
                 if shot not in fed:
                     errors.append(f"P45A {tag} 第{n}格标了「镜{shot}」，但投喂稿该段只有 "
                                   f"{sorted(fed) or '无'} 号镜——镜号对不上")
@@ -215,13 +219,16 @@ def check_text(text, path="", expected_segments=None, m2=False, feed_text=None):
                         "景别必须一致（故事板是投喂稿的画面版，不是另一套分镜）")
             n_panels = len(PANEL_RE.findall(blk))
             n_shots = len(fmap.get(num, {}))
-            if n_shots and n_panels > n_shots:
-                warns.append(f"P45B {tag} 故事板 {n_panels} 格 > 投喂稿 {n_shots} 镜——"
-                             "多出来的格没有对应镜（格数应等于镜数；要加内容请先改投喂稿）")
+            if n_shots and n_panels != n_shots:
+                errors.append(f"P45B {tag} 故事板 {n_panels} 格，但投喂稿 {n_shots} 镜——格数必须完全相等")
+            dupes = sorted(x for x in covered if sum(1 for _n, panel in PANEL_RE.findall(blk)
+                          if (PANEL_SHOT_RE.search(panel) and int(PANEL_SHOT_RE.search(panel).group(1)) == x)) > 1)
+            if dupes:
+                errors.append(f"P45A {tag} 镜号 {dupes} 被重复映射——每个镜号只能出现一次")
             miss = sorted(set(fmap.get(num, {})) - covered)
-            if miss:
-                warns.append(f"P45A {tag} 投喂稿镜 {miss} 没有对应格——"
-                             "要么补格，要么在某一格用〔镜N+M〕合并标明")
+            extra = sorted(covered - set(fmap.get(num, {})))
+            if miss or extra:
+                errors.append(f"P45A {tag} 镜号集合不一致：缺少 {miss or '无'}，多出 {extra or '无'}；必须一对一全覆盖")
 
     return errors, warns, stats
 
@@ -248,6 +255,18 @@ def run_self_test():
 """
     e, w, s = check_text(good, "测试-预演故事板.md")
     assert not e, e
+
+    feed = "```text\\n- 00:00-00:03 [镜头1] 中景 · 平视 · 固定。\\n- 00:03-00:06 [镜头2] 中近景 · 侧拍 · 缓推。\\n- 00:06-00:09 [镜头3] 近景 · 过肩 · 固定。\\n```"
+    e, _, _ = check_text(good, "测试-预演故事板.md", feed_text=feed)
+    assert not e, e
+
+    merged = good.replace("〔镜1 中景〕", "〔镜1+2 中景〕")
+    e, _, _ = check_text(merged, "测试-预演故事板.md", feed_text=feed)
+    assert any("P459" in x or "P45A" in x for x in e), e
+
+    missing = good.replace("〔镜3 近景〕", "〔镜4 近景〕")
+    e, _, _ = check_text(missing, "测试-预演故事板.md", feed_text=feed)
+    assert any("P45A" in x for x in e), e
 
     bad1 = good.replace("**风险提示**：两人容易互换左右\n", "")
     e, _, _ = check_text(bad1, "测试-预演故事板.md")
@@ -278,7 +297,7 @@ def run_self_test():
     e, _, _ = check_text(good, "测试-预演故事板.md", expected_segments=2)
     assert any("P457" in x for x in e), e
 
-    print("[+] self-test PASSED (7 cases)")
+    print("[+] self-test PASSED (10 cases)")
 
 
 def main(argv):
