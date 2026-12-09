@@ -11,7 +11,7 @@
 ![Version](https://img.shields.io/badge/版本-V8.2.0--SLIM-6a5acd?style=for-the-badge)
 ![Structure](https://img.shields.io/badge/结构-1%20总控%20%7C%2010%20子技能-8e44ad?style=for-the-badge)
 ![Rulebooks](https://img.shields.io/badge/规则库-53%20份-00b4d8?style=for-the-badge)
-![Files](https://img.shields.io/badge/文件-174-2ec4b6?style=for-the-badge)
+![Files](https://img.shields.io/badge/文件-175-2ec4b6?style=for-the-badge)
 ![QC](https://img.shields.io/badge/机检-C1~C41-ff6b6b?style=for-the-badge)
 
 ![Models](https://img.shields.io/badge/模型-Seedance%202.5%20%7C%202.0-9d4edd?style=for-the-badge)
