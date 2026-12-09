@@ -331,7 +331,17 @@ def run_self_test():
     e, _, _ = check_text(good, "测试-预演故事板.md", expected_segments=2)
     assert any("P457" in x for x in e), e
 
-    print("[+] self-test PASSED (12 cases)")
+    multi_tag = good.replace("〔镜1 中景〕", "〔镜1 中景〕 + 〔镜2 近景〕")
+    e, _, _ = check_text(multi_tag, "测试-预演故事板.md", feed_text=feed)
+    assert any("P45C" in x for x in e), e
+
+    duplicate_feed = feed.replace(
+        "- 00:06-00:09 [镜头3] 近景 · 过肩 · 固定。",
+        "- 00:06-00:09 [镜头2] 近景 · 过肩 · 固定。")
+    e, _, _ = check_text(good, "测试-预演故事板.md", feed_text=duplicate_feed)
+    assert any("P45C" in x for x in e), e
+
+    print("[+] self-test PASSED (14 cases)")
 
 
 def main(argv):
