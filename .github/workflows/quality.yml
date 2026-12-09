@@ -1,0 +1,38 @@
+name: Skill package quality checks
+
+on:
+  push:
+    branches:
+      - main
+      - "refactor/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "short-drama-director/**"
+      - "sd-storyboard-engine/**"
+      - "sd-feed-engine/**"
+      - "README.md"
+      - ".github/workflows/quality.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python scripts
+        run: |
+          python -m compileall -q short-drama-director/scripts sd-storyboard-engine/scripts sd-feed-engine/scripts
+      - name: Run P4.5 storyboard checker self-test
+        run: python sd-storyboard-engine/scripts/check_p45.py --self-test
+      - name: Run full package checks
+        run: python short-drama-director/scripts/check_package.py
