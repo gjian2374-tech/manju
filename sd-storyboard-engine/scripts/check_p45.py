@@ -273,7 +273,7 @@ def run_self_test():
     e, _, _ = check_text(duplicate, "测试-预演故事板.md", feed_text=feed)
     assert any("重复映射" in x for x in e), e
 
-    short_board = re.sub(r"第 3 格：.*\\n", "", good)
+    short_board = re.sub(r"第 3 格：.*\n", "", good)
     e, _, _ = check_text(short_board, "测试-预演故事板.md", feed_text=feed)
     assert any("P45B" in x for x in e), e
 
