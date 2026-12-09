@@ -108,9 +108,12 @@ def check_panel_map(shot_text, panel_text):
     if len(map_blocks) != 1:
         return [f"P3 故事板必须且只能包含一个 ```shot-panel-map 映射块；当前 {len(map_blocks)} 个"]
 
+    raw_rows = [line for line in map_blocks[0].splitlines() if line.strip()]
     panels = []
     for match in PANEL_MAP_RE.finditer(map_blocks[0]):
         panels.append((int(match.group(1)), match.group(2), match.group(3)))
+    if len(raw_rows) != len(panels):
+        errors.append(f"shot-panel-map 有 {len(raw_rows) - len(panels)} 行格式错误；每行必须为 P01 | SHOT-01 | BEAT-01")
 
     if not panels:
         return ["P3 故事板的 shot-panel-map 映射块为空或格式错误；每行格式：P01 | SHOT-01 | BEAT-01"]
@@ -196,6 +199,9 @@ P01 | SHOT-01 | BEAT-01
     duplicate_map_block = good_panels + good_panels
     assert any("必须且只能包含一个" in e for e in check_panel_map(good, duplicate_map_block))
 
+    malformed_map_row = good_panels.replace("P02 | SHOT-02 | BEAT-01", "P02 | BAD-SHOT")
+    assert any("行格式错误" in e for e in check_panel_map(good, malformed_map_row))
+
     bad_title = good.replace("### 镜头 02 | SHOT-02 | BEAT-01 |", "### 镜头 02 | 中景 |")
     errors, _ = check_text(bad_title)
     assert any("只有 1 个符合标准格式" in e for e in errors), errors
@@ -228,7 +234,7 @@ P01 | SHOT-01 | BEAT-01
     errors, _ = check_text(bad_budget)
     assert any("字段「时长预算」内容为空" in e for e in errors), errors
 
-    print("[+] storyboard self-test PASSED (14 cases)")
+    print("[+] storyboard self-test PASSED (15 cases)")
 
 
 def main():
