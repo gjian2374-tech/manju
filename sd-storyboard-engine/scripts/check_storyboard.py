@@ -88,7 +88,7 @@ def check_text(text):
 
 
 PANEL_MAP_RE = re.compile(
-    r"面板\\s*(?:段\\d+-)?P(\\d+)\\s*[（(]\\s*(SHOT-[A-Z0-9_-]+)\\s*/\\s*(BEAT-[A-Z0-9_-]+)\\s*[）)]"
+    r"面板\s*(?:段\d+-)?P(\d+)\s*[（(]\s*(SHOT-[A-Z0-9_-]+)\s*/\s*(BEAT-[A-Z0-9_-]+)\s*[）)]"
 )
 
 
@@ -127,8 +127,6 @@ def check_panel_map(shot_text, panel_text):
             errors.append(f"P3 面板 P{panel_number:02d} 映射 {panel_shot}，应为 {exp_shot}")
         if panel_beat != exp_beat:
             errors.append(f"P3 面板 P{panel_number:02d} 的 BEAT ID={panel_beat}，应为 {exp_beat}")
-        if panel_shot.endswith(tuple(str(n) for n in range(10))) and panel_shot != exp_shot:
-            pass
 
     return errors
 
@@ -169,6 +167,20 @@ def self_test():
     assert not errors, errors
     assert stats["shots"] == 2
 
+    good_panels = """面板 P01（SHOT-01 / BEAT-01）：主角查看门锁，画面为中景。
+面板 P02（SHOT-02 / BEAT-01）：主角抬眼望向门内，画面为近景。
+"""
+    assert not check_panel_map(good, good_panels), check_panel_map(good, good_panels)
+
+    missing_panel = "面板 P01（SHOT-01 / BEAT-01）：主角查看门锁。"
+    assert any("面板数 1 与真实 SHOT 数 2" in e for e in check_panel_map(good, missing_panel))
+
+    bad_panel_beat = good_panels.replace("SHOT-02 / BEAT-01", "SHOT-02 / BEAT-02")
+    assert any("BEAT ID=BEAT-02" in e for e in check_panel_map(good, bad_panel_beat))
+
+    duplicate_panel = good_panels.replace("SHOT-02 / BEAT-01", "SHOT-01 / BEAT-01")
+    assert any("重复 SHOT 映射" in e for e in check_panel_map(good, duplicate_panel))
+
     bad_title = good.replace("### 镜头 02 | SHOT-02 | BEAT-01 |", "### 镜头 02 | 中景 |")
     errors, _ = check_text(bad_title)
     assert any("只有 1 个符合标准格式" in e for e in errors), errors
@@ -201,7 +213,7 @@ def self_test():
     errors, _ = check_text(bad_budget)
     assert any("字段「时长预算」内容为空" in e for e in errors), errors
 
-    print("[+] storyboard self-test PASSED (9 cases)")
+    print("[+] storyboard self-test PASSED (13 cases)")
 
 
 def main():
