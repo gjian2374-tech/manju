@@ -68,7 +68,7 @@ version: "8.2.0-SLIM"
 多段输出时，先出**相邻段边界推荐表**（见总控 `short-drama-director/references/segment-splicing.md` §六），再写提示词。
 
 ### 步骤 6 · 工程语言清洗
-按 `engineering-language-cleanup.md` §九 流程，把轴线/点位/编号/内外侧转成画面事实；**并按 §十一 逐条剥离分镜层专用字段**——`状态：{前}→{后}` / `重音：{字}` / 台词精简建议清单 / 故事板面板号与出口帧 / 卡 ID，这些是分镜稿的标注、**不是画面事实**，漏进正文会污染投喂（C12 对工作流规则名词告警）。
+按 `engineering-language-cleanup.md` §九 流程，把轴线/点位/编号/内外侧转成画面事实；**并按 §十一 逐条剥离分镜层专用字段**——`状态：{前}→{后}` / `重音：{字}` / 台词精简建议清单 / 故事板面板 ID / 镜内关键帧标签 / 出口状态标注 / 卡 ID，这些是分镜稿的标注、**不是画面事实**，漏进正文会污染投喂（C12 对工作流规则名词告警）。
 **画风锁启用时本步顺带完成段8/段9 植入**：从总控 `short-drama-director/references/style-bible/style-prefix-blocks.md` 取对应风格的段8【STYLE】/ 段9【PERFORMANCE】成品块**逐字粘贴**进投喂稿（段8 写一次、每段开头重复引用）；禁自创槽位、禁写人名（C23d1）；镜头段光比/焦段写法落在段8 区间内（C23b）；2.5 秒镜内不建双全身人物、动作意图 ≤2（C23f）。
 
 ### 步骤 7 · 台词完整性对照（治「格式全对、内容漏句」）
@@ -112,7 +112,7 @@ version: "8.2.0-SLIM"
 | `references/feed-mode-and-gates.md` | A/B/C 三种输出模式 + 用户可见模式提示模板 + **输出前投喂层闸门**（节奏档位/台词时长/字数/可投喂语义/图片数量/**编号一致性 + 素材形态一致性**）+ 增强触发规则 | 每次投喂转换时（核心） |
 | `references/asset-mapping-and-rules.md` | 素材编号+ 素材映射表模板 + 引用红线 11 条（**红线 1 已强化：图号只能来自用户提供或接线单显式定义**）+ 首帧/调度/参考图优先级（**M0 下不启用**）+ 冲突处理 + 人物锚定细则 + **《素材接线单》协作口径** | 处理素材引用与锚定时 |
 | `references/segment-continuity-strategy.md` | **指针**：内容迁至总控 `short-drama-director/references/segment-splicing.md` §六；本文件只留指引 | 多段输出、段缝衔接时读总控 |
-| `references/engineering-language-cleanup.md` | 工程语言→画面语言对照表 + 摄影机行为六要素 + 风格/色彩/负面词翻译 + 光影冲突融合 + 表演拆微动作 + 人群/道具/角度图三易错点 + 官方符号规范 + **§十一 分镜层专用字段剥离（状态栏/重音/台词精简清单/故事板面板号与出口帧/卡ID）** | 清洗分镜稿语言时；封装投喂前必过 §十一 |
+| `references/engineering-language-cleanup.md` | 工程语言→画面语言对照表 + 摄影机行为六要素 + 风格/色彩/负面词翻译 + 光影冲突融合 + 表演拆微动作 + 人群/道具/角度图三易错点 + 官方符号规范 + **§十一 分镜层专用字段剥离（状态栏/重音/台词精简清单/故事板面板 ID、镜内关键帧标签、出口状态标注/卡ID）** | 清洗分镜稿语言时；封装投喂前必过 §十一 |
 | 总控 `short-drama-director/references/style-bible/`（引用不重定义） | I 画风锁知识库：`style-prefix-blocks.md`（段8/9 成品块，本层逐字取用）/ `director-param-library.md`（11 槽位参数源）/ `style-bible-spec.md`（交付规范与 C23 判据速查） | 画风锁选卡后的段8/9 植入时 |
 | `scripts/gate_check.py` | **投喂层闸门校验器（P14 判据级去重版）**：只跑 C 系没有的七类（节奏档位/台词时长/段级字数/交接话术/图号上限/图号越库/素材形态），并**自动调用总控 `validate_prompt.py`** 把 C 系结果合并进同一份报告；`--syntax auto|on|off` 控制是否拉取 C 系。用法：`python gate_check.py <投喂稿.md> [--model 2.5|2.0] [--assets N] [--img-limit N] [--mode M0|M1|M2] [--aspect 16:9] [--syntax auto|on|off]` |
 | `scripts/script_feed_diff.py` | **台词完整性对照器**（上游分镜稿 ↔ 投喂稿逐句核对，4-gram 覆盖率）：`python script_feed_diff.py --script <上游.md> --feed <投喂稿.md>` | 步骤 7 台词对照时（每次投喂转换必跑） |
