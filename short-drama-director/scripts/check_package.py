@@ -583,6 +583,11 @@ _combat_contracts = [
 check("㉓ 三个打戏引擎统一遵守 BEAT/SHOT/KEYFRAME 契约",
       all("共通镜头结构契约" in x and "只有 SHOT 计入镜数" in x
           and "PREVIS 格" in x for x in _combat_contracts))
+_plot_grid = read(os.path.join(PKG, "sd-storyboard-engine", "references", "plot-deduction-grid.md"))
+_board_lite = read(os.path.join(refs_dir, "storyboard-board-lite.md"))
+check("㉓ 剧情推演宫格与故事板镜头面板概念不混用",
+      "一个**真实 SHOT**" in _plot_grid and "一场戏的叙事推演" in _plot_grid
+      and "13 个必需字段" in _board_lite and "一格一真实 SHOT" in _board_lite)
 
 # ㉔ 场景空间事实五件事
 check("㉔ asset-spatial-ledger §四 含坐标系 / SET_STATE / 空气介质层 / 尺度参照",
