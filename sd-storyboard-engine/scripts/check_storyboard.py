@@ -90,7 +90,7 @@ def check_text(text):
 
 MAP_BLOCK_RE = re.compile(r"```shot-panel-map\s*(.*?)```", re.S | re.I)
 PANEL_MAP_RE = re.compile(
-    r"^\s*P(\d+)\s*\|\s*(SHOT-[A-Z0-9_-]+)\s*\|\s*(BEAT-[A-Z0-9_-]+)\s*$",
+    r"^[ \t]*P(\d+)[ \t]*\|[ \t]*(SHOT-[A-Z0-9_-]+)[ \t]*\|[ \t]*(BEAT-[A-Z0-9_-]+)[ \t]*$",
     re.M,
 )
 
@@ -193,6 +193,9 @@ P01 | SHOT-01 | BEAT-01
     duplicate_panel = good_panels.replace("SHOT-02 | BEAT-01", "SHOT-01 | BEAT-01")
     assert any("重复 SHOT 映射" in e for e in check_panel_map(good, duplicate_panel))
 
+    duplicate_map_block = good_panels + good_panels
+    assert any("必须且只能包含一个" in e for e in check_panel_map(good, duplicate_map_block))
+
     bad_title = good.replace("### 镜头 02 | SHOT-02 | BEAT-01 |", "### 镜头 02 | 中景 |")
     errors, _ = check_text(bad_title)
     assert any("只有 1 个符合标准格式" in e for e in errors), errors
@@ -225,7 +228,7 @@ P01 | SHOT-01 | BEAT-01
     errors, _ = check_text(bad_budget)
     assert any("字段「时长预算」内容为空" in e for e in errors), errors
 
-    print("[+] storyboard self-test PASSED (13 cases)")
+    print("[+] storyboard self-test PASSED (14 cases)")
 
 
 def main():
