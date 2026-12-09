@@ -88,8 +88,10 @@ def check_text(text):
     return errors, stats
 
 
+MAP_BLOCK_RE = re.compile(r"```shot-panel-map\s*(.*?)```", re.S | re.I)
 PANEL_MAP_RE = re.compile(
-    r"面板\s*(?:段\d+-)?P(\d+)\s*[（(]\s*(SHOT-[A-Z0-9_-]+)\s*/\s*(BEAT-[A-Z0-9_-]+)\s*[）)]"
+    r"^\s*P(\d+)\s*\|\s*(SHOT-[A-Z0-9_-]+)\s*\|\s*(BEAT-[A-Z0-9_-]+)\s*$",
+    re.M,
 )
 
 
@@ -102,12 +104,16 @@ def check_panel_map(shot_text, panel_text):
         number, shot_id, beat_id = int(match.group(1)), match.group(2), match.group(3)
         expected.append((number, shot_id, beat_id))
 
+    map_blocks = MAP_BLOCK_RE.findall(panel_text)
+    if len(map_blocks) != 1:
+        return [f"P3 故事板必须且只能包含一个 ```shot-panel-map 映射块；当前 {len(map_blocks)} 个"]
+
     panels = []
-    for match in PANEL_MAP_RE.finditer(panel_text):
+    for match in PANEL_MAP_RE.finditer(map_blocks[0]):
         panels.append((int(match.group(1)), match.group(2), match.group(3)))
 
     if not panels:
-        return ["P3 故事板未找到面板映射：面板 P01（SHOT-01 / BEAT-01）"]
+        return ["P3 故事板的 shot-panel-map 映射块为空或格式错误；每行格式：P01 | SHOT-01 | BEAT-01"]
     if len(panels) != len(expected):
         errors.append(f"P3 面板数 {len(panels)} 与真实 SHOT 数 {len(expected)} 不相等")
 
@@ -168,18 +174,23 @@ def self_test():
     assert not errors, errors
     assert stats["shots"] == 2
 
-    good_panels = """面板 P01（SHOT-01 / BEAT-01）：主角查看门锁，画面为中景。
-面板 P02（SHOT-02 / BEAT-01）：主角抬眼望向门内，画面为近景。
+    good_panels = """```shot-panel-map
+P01 | SHOT-01 | BEAT-01
+P02 | SHOT-02 | BEAT-01
+```
 """
     assert not check_panel_map(good, good_panels), check_panel_map(good, good_panels)
 
-    missing_panel = "面板 P01（SHOT-01 / BEAT-01）：主角查看门锁。"
+    missing_panel = """```shot-panel-map
+P01 | SHOT-01 | BEAT-01
+```
+"""
     assert any("面板数 1 与真实 SHOT 数 2" in e for e in check_panel_map(good, missing_panel))
 
-    bad_panel_beat = good_panels.replace("SHOT-02 / BEAT-01", "SHOT-02 / BEAT-02")
+    bad_panel_beat = good_panels.replace("SHOT-02 | BEAT-01", "SHOT-02 | BEAT-02")
     assert any("BEAT ID=BEAT-02" in e for e in check_panel_map(good, bad_panel_beat))
 
-    duplicate_panel = good_panels.replace("SHOT-02 / BEAT-01", "SHOT-01 / BEAT-01")
+    duplicate_panel = good_panels.replace("SHOT-02 | BEAT-01", "SHOT-01 | BEAT-01")
     assert any("重复 SHOT 映射" in e for e in check_panel_map(good, duplicate_panel))
 
     bad_title = good.replace("### 镜头 02 | SHOT-02 | BEAT-01 |", "### 镜头 02 | 中景 |")
