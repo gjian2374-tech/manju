@@ -558,12 +558,12 @@ check("㉓ 分镜架构文件存在且定义 BEAT/SHOT/ACTION_PHASE/KEYFRAME 四
 check("㉓ 故事板一格一真实 SHOT，镜内关键帧不增加面板",
       "一格 = 一个真实镜头" in sbs and "镜内动作阶段 / 关键帧不得额外生成剪辑点" in sbs
       and "不得合并多个 SHOT 到同一格" in sbs
-      and "SHOT ID" in sbs and "BEAT ID" in sbs)
+      and "SHOT ID" in sbs and "BEAT ID" in sbs and "shot-panel-map" in sbs)
 _shot_validator = read(os.path.join(sbe, "scripts", "check_storyboard.py")) if sbe else ""
 check("㉓ 分镜稿结构检查器存在并核验 SHOT/BEAT ID 与 13 个必需字段",
       bool(sbe) and os.path.isfile(os.path.join(sbe, "scripts", "check_storyboard.py"))
       and "SHOT ID" in _shot_validator and "BEAT ID" in _shot_validator
-      and "check_panel_map" in _shot_validator and "--panels" in _shot_validator
+      and "check_panel_map" in _shot_validator and "MAP_BLOCK_RE" in _shot_validator and "--panels" in _shot_validator
       and "13 个必需字段" in read(os.path.join(sbe, "SKILL.md")))
 check("㉓ 故事板图声明「每段一张」且「禁机械九宫格」",
       "每段一张" in sbs and "九宫格" in sbs and ("不机械九宫格" in sbs or "禁机械凑九宫格" in sbs or "禁止为了版式好看强行凑 9 格" in sbs))
