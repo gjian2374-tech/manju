@@ -18,6 +18,7 @@
   P450 文件命名（须以 -预演故事板.md 结尾）                        WARN
   P451 段结构：缺「本段要验什么 / 风险提示 / 故事板提示词 / 看图先看这三点」  ERROR
   P452 格数：声明（N 格）与实际「第 k 格」数量/编号不一致              ERROR
+  P45B 启用 --feed 时：面板数必须等于镜头数，且镜号集合严格相等            ERROR
   P453 六问：每格缺项（谁在哪/朝哪/看哪/做什么/镜头在哪/光从哪来）      ERROR(缺≥2) / WARN(缺1)
   P454 术语污染：九宫格/CLEAN_GRID/SHOT_TEXT/action_phase/D锁/R1~R3/图STB/七段式  ERROR
   P455 占位与跨格引用：同上/见上/略/TBD/待补                        ERROR
@@ -219,7 +220,7 @@ def check_text(text, path="", expected_segments=None, m2=False, feed_text=None):
                         "景别必须一致（故事板是投喂稿的画面版，不是另一套分镜）")
             n_panels = len(PANEL_RE.findall(blk))
             n_shots = len(fmap.get(num, {}))
-            if n_shots and n_panels != n_shots:
+            if n_panels != n_shots:
                 errors.append(f"P45B {tag} 故事板 {n_panels} 格，但投喂稿 {n_shots} 镜——格数必须完全相等")
             dupes = sorted(x for x in covered if sum(1 for _n, panel in PANEL_RE.findall(blk)
                           if (PANEL_SHOT_RE.search(panel) and int(PANEL_SHOT_RE.search(panel).group(1)) == x)) > 1)
@@ -256,7 +257,7 @@ def run_self_test():
     e, w, s = check_text(good, "测试-预演故事板.md")
     assert not e, e
 
-    feed = "```text\\n- 00:00-00:03 [镜头1] 中景 · 平视 · 固定。\\n- 00:03-00:06 [镜头2] 中近景 · 侧拍 · 缓推。\\n- 00:06-00:09 [镜头3] 近景 · 过肩 · 固定。\\n```"
+    feed = "```text\n- 00:00-00:03 [镜头1] 中景 · 平视 · 固定。\n- 00:03-00:06 [镜头2] 中近景 · 侧拍 · 缓推。\n- 00:06-00:09 [镜头3] 近景 · 过肩 · 固定。\n```"
     e, _, _ = check_text(good, "测试-预演故事板.md", feed_text=feed)
     assert not e, e
 
