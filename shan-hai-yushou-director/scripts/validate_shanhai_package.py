@@ -17,6 +17,7 @@ REQUIRED = [
     "README.md", "SKILL.md",
     "references/story-bible.md",
     "references/visual-bible.md",
+    "references/midjourney-asset-prompt-spec.md",
     "references/human-character-bible.md",
     "references/beast-lineage-bible.md",
     "references/scene-world-bible.md",
