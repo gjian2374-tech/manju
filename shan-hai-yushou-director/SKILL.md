@@ -179,7 +179,9 @@ G1故事锁、G2视觉锁、G3资产锁、G4成长系统锁、G5五行锁、G6�
 ## 12. 文件导航
 
 - 故事事实：`references/story-bible.md`
+- Midjourney静态资产图：遵循 `references/midjourney-asset-prompt-spec.md`；用户要求只分析时不调用生图。
 - 视觉风格：`references/visual-bible.md`
+- Midjourney资产提示词：`references/midjourney-asset-prompt-spec.md`
 - 人物造型：`references/human-character-bible.md`
 - 妖兽谱系：`references/beast-lineage-bible.md`
 - 九州场景：`references/scene-world-bible.md`
