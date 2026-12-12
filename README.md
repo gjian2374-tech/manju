@@ -417,3 +417,17 @@ lixiaoxiao9888-create/manju-laoli-skill/        # V8.2.0-SLIM slim suite (174 fi
 ## V8.2.0-SLIM 稳定性能力与边界
 
 新增完整章节分页、JSON/text 统一门禁、多对白累计及 JSON 单源导出。使用单源项目时必读 `short-drama-director/references/project-bundle-contract.md`。导出仅含资产提示词与 P3CLEAN_GRID 计划；不是已生成图片，也不是已经过 P4 模型适配的投喂稿。旧示例回归和未解决项见包外交付说明，不以机检 PASS 代替语义与实拍验收。
+
+
+---
+
+## 🐉 专属故事分支：山海御兽·五行燃魂
+
+本仓库另设《山海御兽：五行燃魂》专属制作分支。该分支不是通用漫剧配置，而是将导演流程、世界观、妖兽谱系、五行战斗和视频提示词规范锁定到这一部作品。
+
+- **分支**：[`story/shanhai-yushou-wuxing-ranhun`](https://github.com/gjian2374-tech/manju/tree/story/shanhai-yushou-wuxing-ranhun)
+- **专属 Skill**：[`shan-hai-yushou-director/SKILL.md`](https://github.com/gjian2374-tech/manju/blob/story/shanhai-yushou-wuxing-ranhun/shan-hai-yushou-director/SKILL.md)
+- **视觉圣经**：[`visual-bible.md`](https://github.com/gjian2374-tech/manju/blob/story/shanhai-yushou-wuxing-ranhun/shan-hai-yushou-director/references/visual-bible.md)
+- **故事圣经**：[`story-bible.md`](https://github.com/gjian2374-tech/manju/blob/story/shanhai-yushou-wuxing-ranhun/shan-hai-yushou-director/references/story-bible.md)
+
+专属分支保留通用引擎作为底层制作方法，但专属 Skill 只允许制作《山海御兽：五行燃魂》，不得自动迁移到其他故事。主分支不受影响。
