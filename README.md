@@ -423,11 +423,12 @@ lixiaoxiao9888-create/manju-laoli-skill/        # V8.2.0-SLIM slim suite (174 fi
 
 ## 🐉 专属故事分支：山海御兽·五行燃魂
 
-本仓库另设《山海御兽：五行燃魂》专属制作分支。该分支不是通用漫剧配置，而是将导演流程、世界观、妖兽谱系、五行战斗和视频提示词规范锁定到这一部作品。
+本仓库另设《山海御兽：五行燃魂》专属制作分支。该分支已升级为 **Skill v2.0.0**，不再只是故事背景配置，而是包含改编、资产、成长、场景、五行战斗、分镜、Seedance提示词和专项质检的作品专属制作系统。
 
 - **分支**：[`story/shanhai-yushou-wuxing-ranhun`](https://github.com/gjian2374-tech/manju/tree/story/shanhai-yushou-wuxing-ranhun)
-- **专属 Skill**：[`shan-hai-yushou-director/SKILL.md`](https://github.com/gjian2374-tech/manju/blob/story/shanhai-yushou-wuxing-ranhun/shan-hai-yushou-director/SKILL.md)
+- **专属 Skill 入口**：[`shan-hai-yushou-director/SKILL.md`](https://github.com/gjian2374-tech/manju/blob/story/shanhai-yushou-wuxing-ranhun/shan-hai-yushou-director/SKILL.md)
 - **视觉圣经**：[`visual-bible.md`](https://github.com/gjian2374-tech/manju/blob/story/shanhai-yushou-wuxing-ranhun/shan-hai-yushou-director/references/visual-bible.md)
 - **故事圣经**：[`story-bible.md`](https://github.com/gjian2374-tech/manju/blob/story/shanhai-yushou-wuxing-ranhun/shan-hai-yushou-director/references/story-bible.md)
+- **专项质量矩阵**：[`quality-control-matrix.md`](https://github.com/gjian2374-tech/manju/blob/story/shanhai-yushou-wuxing-ranhun/shan-hai-yushou-director/references/quality-control-matrix.md)
 
-专属分支保留通用引擎作为底层制作方法，但专属 Skill 只允许制作《山海御兽：五行燃魂》，不得自动迁移到其他故事。主分支不受影响。
+专属分支保留通用引擎作为底层方法，但故事、视觉、妖兽、成长与五行规则由本分支圣经优先控制。主分支不受影响。
