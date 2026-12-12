@@ -423,7 +423,7 @@ lixiaoxiao9888-create/manju-laoli-skill/        # V8.2.0-SLIM slim suite (174 fi
 
 ## 🐉 专属故事分支：山海御兽·五行燃魂
 
-本仓库另设《山海御兽：五行燃魂》专属制作分支。该分支已升级为 **Skill v2.0.0**，不再只是故事背景配置，而是包含改编、资产、成长、场景、五行战斗、分镜、Seedance提示词和专项质检的作品专属制作系统。
+本仓库另设《山海御兽：五行燃魂》专属制作分支。该分支已升级为 **Skill v3.0.0**，重点强化分镜执行、战斗物理因果、五行特效过程和资产提示词任务拆分，并通过按需路由控制规则重复。
 
 - **分支**：[`story/shanhai-yushou-wuxing-ranhun`](https://github.com/gjian2374-tech/manju/tree/story/shanhai-yushou-wuxing-ranhun)
 - **专属 Skill 入口**：[`shan-hai-yushou-director/SKILL.md`](https://github.com/gjian2374-tech/manju/blob/story/shanhai-yushou-wuxing-ranhun/shan-hai-yushou-director/SKILL.md)
