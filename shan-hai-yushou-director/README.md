@@ -24,6 +24,7 @@
 |---|---|
 | `references/story-bible.md` | 世界观、人物、势力、八卷主线与未决事项 |
 | `references/visual-bible.md` | 统一视觉风格、五行视觉语法、材质和摄影 |
+| `references/midjourney-asset-prompt-spec.md` | Midjourney人物/妖兽/场景/道具资产提示词规范 |
 | `references/human-character-bible.md` | 人物造型、表演、身份锚点 |
 | `references/beast-lineage-bible.md` | 五只伙伴兽、妖兽谱系、形态连续性 |
 | `references/scene-world-bible.md` | 九州地理、场景类别、空间资产规范 |
